@@ -1,0 +1,46 @@
+# Copy to configs/experiments/<your_id>.yaml and edit biosample names.
+# Example:
+#   cp configs/experiments/templates/custom_chrom.yaml \
+#      configs/experiments/MY_PANEL_chrom.yaml
+#
+# Then train with:
+#   python scripts/train.py --model GES_SCALAR_C_E \
+#     --experiment MY_PANEL_chrom --fold all --seed 42
+#
+# Locked HPs in winners_27.json cover the original 9 folds only.
+# New experiment ids automatically reuse E01_human_chrom/all HPs
+# (override with --hp-from or --lr/--weight-decay/--dropout).
+
+id: MY_PANEL_chrom
+plan_items: [1, 2]
+status: ready
+description: "Custom human panel; held-out chromosomes (edit biosample names)"
+species_train: human
+species_eval: human
+
+# Primary metric under metrics.splits.final (absolute/all or absolute/heldout).
+# Omit to infer: heldout_biosamples nonempty → absolute/heldout, else absolute/all.
+primary_final_scope: absolute/all
+
+splits:
+  train_chromosomes: [chr1, chr3, chr6, chr7, chr8, chr10, chr12, chr13, chr15, chr18, chr19, chr20, chr21, chr22]
+  validation_chromosomes: [chr4]
+  eval:
+    development: [chr5, chr11, chr14]
+    final: [chr2, chr9, chr16, chr17]
+  sealed_eval_splits: [final]
+
+final_evaluation_authorized: true
+primary_split: final
+
+folds:
+  - id: all
+    # Replace CELL_* with names that match feature_store meta.biosample / paths.yaml keys
+    train_biosamples: [CELL_A, CELL_B, CELL_C]
+    validation_biosamples: [CELL_A, CELL_B, CELL_C]
+    eval_biosamples: [CELL_A, CELL_B, CELL_C]
+    heldout_biosamples: []
+    reference_panel: [CELL_A, CELL_B, CELL_C]
+    direction: "human:CELL_A+CELL_B+CELL_C -> human:CELL_A+CELL_B+CELL_C (held-out chromosomes)"
+
+models: [GES_SCALAR_C_E, SG_HE_C, SG_CE_H]

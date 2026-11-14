@@ -1,0 +1,69 @@
+# Plan item 3: human leave-one-biosample-out (F1C-LOCK-v1 Task B), on the locked chromosome partition.
+# Historical LOBO (results/lobo_generalization*) trained on S_CB (incl. chr2/9/16/17) and evaluated chr5/11/14; it is NOT reused.
+id: E03_human_lobo
+plan_items: [3]
+status: ready
+description: "LOBO: train train14 x two biosamples; early stopping chr4 x the same two; evaluate held-out biosample (primary) on final chromosomes"
+species_train: human
+species_eval: human
+
+splits:
+  train_chromosomes: [chr1, chr3, chr6, chr7, chr8, chr10, chr12, chr13, chr15, chr18, chr19, chr20, chr21, chr22]
+  validation_chromosomes: [chr4]
+  eval:
+    development: [chr5, chr11, chr14]
+    final: [chr2, chr9, chr16, chr17]
+  sealed_eval_splits: [final]
+  source: experiments/phase3c_f1c_protocol_lock/final_split_plan.json
+  expected_gene_counts: {train: 11583, validation: 903, development: 2998, final: 3745}
+
+# Authorised by the user on 2026-09-29 (Phase 3A). Protocol identical to E01 (frozen models / hyperparameters / preprocessing / seeds);
+# nothing changed on the basis of E01 results.
+final_evaluation_authorized: true
+primary_split: final
+expected_gene_counts_note: "train 11,583 genes x 2 biosamples = 23,166 rows; validation 903 x 2; development 2,998 x 3; final 3,745 x 3"
+
+# Leakage-free quantities (all computed without the held-out biosample X):
+#   training rows / StandardScalers (C, H_center, H_row15 15-token fit, E) : train14 chromosomes x train_biosamples only
+#   early stopping / model selection                                      : chr4 x train_biosamples only
+#   F1C/F1C_HES training centring                                        : within-gene over the k=2 training biosamples
+#   F1C/F1C_HES held-out prediction                                      : y_hat_X = mu(C) + r_X - mean_{b in R} r_b, R = train_biosamples
+#                                                                          (r_X uses only X's own input features, never y_X)
+#   state target at evaluation                                           : delta_y_X = y_X - mean_{b in R} y_b (evaluation only)
+
+# Paired comparisons reported as B - A on identical seeds and folds.
+primary_comparisons:
+  - [C, Gated_ES]
+  - [C, F1C]
+  - [F1C, F1C_HES]
+  - [Gated_ES, F1C_HES]
+  - [H, F1C]
+  - [E, Gated_ES]
+report: lobo
+
+# eval_biosamples includes the two training biosamples (on held-out chromosomes only) so that held-out vs seen
+# contrasts come from the same checkpoint. Primary absolute metrics use heldout rows only.
+folds:
+  - id: holdout_GM12878
+    train_biosamples: [K562, IMR90]
+    validation_biosamples: [K562, IMR90]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: [GM12878]
+    reference_panel: [K562, IMR90]
+    direction: "human:K562+IMR90 -> human:GM12878"
+  - id: holdout_K562
+    train_biosamples: [GM12878, IMR90]
+    validation_biosamples: [GM12878, IMR90]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: [K562]
+    reference_panel: [GM12878, IMR90]
+    direction: "human:GM12878+IMR90 -> human:K562"
+  - id: holdout_IMR90
+    train_biosamples: [GM12878, K562]
+    validation_biosamples: [GM12878, K562]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: [IMR90]
+    reference_panel: [GM12878, K562]
+    direction: "human:GM12878+K562 -> human:IMR90"
+
+models: [C, H, E, Gated_ES, F1C, F1C_HES]

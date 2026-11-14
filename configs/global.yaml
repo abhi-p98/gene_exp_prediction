@@ -1,0 +1,12 @@
+# Global evaluation settings for the three finalized gating architectures.
+seeds_frozen: true
+seeds: [42, 17, 23, 31, 47, 1726, 2883, 5406, 1972, 8658, 4499, 3173, 5174, 5066, 4247, 8406, 824, 234, 6715, 5067]
+
+target: "y = log2(mean_TPM + 1)"
+
+mode_roots:
+  smoke: smoke
+  final: runs
+
+seal:
+  require_cli_flag: --unseal-final

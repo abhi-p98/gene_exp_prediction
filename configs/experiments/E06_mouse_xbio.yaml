@@ -1,0 +1,58 @@
+# Plan item 6: mouse cross-biosample, ES_E14 -> CH12LX and CH12LX -> ES_E14, on the frozen MOUSE-LOCK-v1 partition.
+id: E06_mouse_xbio
+plan_items: [6]
+status: ready
+description: "Mouse cross-biosample: train train12 x one biosample; early stopping chr4 x the same biosample; evaluate the unseen biosample on chr2/3/16"
+species_train: mouse
+species_eval: mouse
+
+splits:
+  train_chromosomes: [chr1, chr6, chr7, chr8, chr9, chr10, chr12, chr13, chr15, chr17, chr18, chr19]
+  validation_chromosomes: [chr4]
+  eval:
+    development: [chr5, chr11, chr14]
+    final: [chr2, chr3, chr16]
+  sealed_eval_splits: [final]
+  source: final_eval/mouse_prep/cohort_lock/mouse_split_plan.json
+  expected_gene_counts: {train: 12883, validation: 1267, development: 3741, final: 3383}
+
+# Authorised by the user on 2026-09-29. Models / hyperparameters / preprocessing / seeds identical to E01/E04; cohort, TSS mapping,
+# features and split frozen in final_eval/mouse_prep/cohort_lock. Nothing tuned on mouse results.
+final_evaluation_authorized: true
+primary_split: final
+
+# F1C / F1C_HES excluded (user decision 2026-09-29): with one training biosample the within-gene centred state term is identically
+# zero during training (F1C-LOCK-v1: single-biosample training/inference "not supported"), so the model is structurally undefined here.
+excluded_models:
+  F1C: "single training biosample -> centred state term identically zero (F1C-LOCK-v1 unsupported)"
+  F1C_HES: "single training biosample -> centred state term identically zero (F1C-LOCK-v1 unsupported)"
+
+# Leakage-free quantities (none uses the held-out biosample X):
+#   training rows / StandardScalers : train12 chromosomes x the training biosample only
+#   early stopping / model selection: chr4 x the training biosample only
+#   change target (evaluation only) : change_X = y_X - y_train (same gene); prediction y_hat_X - y_hat_train
+#   C is biosample-invariant        : predicted change = 0 by construction (correlations undefined, sign accuracy 0.5 = all ties)
+report: xbio
+
+# Paired comparisons reported as B - A on identical seeds (the user's list minus the F1C / F1C_HES pairs).
+primary_comparisons:
+  - [C, Gated_ES]
+  - [E, Gated_ES]
+
+folds:
+  - id: ES_E14_to_CH12LX
+    train_biosamples: [ES_E14]
+    validation_biosamples: [ES_E14]
+    eval_biosamples: [ES_E14, CH12LX]
+    heldout_biosamples: [CH12LX]
+    reference_panel: [ES_E14]
+    direction: "mouse:ES_E14 -> mouse:CH12LX"
+  - id: CH12LX_to_ES_E14
+    train_biosamples: [CH12LX]
+    validation_biosamples: [CH12LX]
+    eval_biosamples: [ES_E14, CH12LX]
+    heldout_biosamples: [ES_E14]
+    reference_panel: [CH12LX]
+    direction: "mouse:CH12LX -> mouse:ES_E14"
+
+models: [C, H, E, Gated_ES]

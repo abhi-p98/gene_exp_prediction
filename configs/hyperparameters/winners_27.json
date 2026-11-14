@@ -1,0 +1,687 @@
+{
+  "description": "Per-architecture, per-experiment, per-fold HPO-3 winning hyperparameters (chr4 validation MSE).",
+  "selection_rule": "lowest five-seed mean chr4 validation MSE among 100 Optuna trials",
+  "fixed_training": {
+    "batch_size": 256,
+    "max_epochs": 200,
+    "patience": 20,
+    "gate_bias_init": -2.2,
+    "optimizer": "AdamW",
+    "scheduler": null
+  },
+  "seeds": [
+    42,
+    17,
+    23,
+    31,
+    47,
+    1726,
+    2883,
+    5406,
+    1972,
+    8658,
+    4499,
+    3173,
+    5174,
+    5066,
+    4247,
+    8406,
+    824,
+    234,
+    6715,
+    5067
+  ],
+  "models": [
+    "GES_SCALAR_C_E",
+    "SG_HE_C",
+    "SG_CE_H"
+  ],
+  "architectures": {
+    "GES_SCALAR_C_E": "LatentGate-Scalar (C \u2190 E)",
+    "SG_HE_C": "OutputGate (H+E \u2190 C)",
+    "SG_CE_H": "OutputGate (C+E \u2190 H)"
+  },
+  "winners": [
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E01_human_chrom",
+      "fold": "all",
+      "config_id": "cfg_6652884221f5",
+      "best_optuna_trial": 27,
+      "learning_rate": 0.00017916067164714956,
+      "weight_decay": 0.0,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.8617909050661201,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_GM12878",
+      "config_id": "cfg_66e9ae465d9b",
+      "best_optuna_trial": 65,
+      "learning_rate": 0.00021642043152308844,
+      "weight_decay": 0.0,
+      "dropout": 0.45,
+      "hpo_validation_mse_mean": 0.8992152149601301,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_K562",
+      "config_id": "cfg_39937f408012",
+      "best_optuna_trial": 97,
+      "learning_rate": 0.0001428512793510348,
+      "weight_decay": 0.0,
+      "dropout": 0.15,
+      "hpo_validation_mse_mean": 0.8492542946793188,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_IMR90",
+      "config_id": "cfg_e73e0fd574bb",
+      "best_optuna_trial": 69,
+      "learning_rate": 0.00011979566035153216,
+      "weight_decay": 0.0,
+      "dropout": 0.3,
+      "hpo_validation_mse_mean": 0.8140344780201625,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E04_mouse_chrom",
+      "fold": "all",
+      "config_id": "cfg_467faa07760d",
+      "best_optuna_trial": 79,
+      "learning_rate": 0.00011395846434653724,
+      "weight_decay": 0.0011577066613582304,
+      "dropout": 0.45,
+      "hpo_validation_mse_mean": 0.9860568511164712,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E06_mouse_xbio",
+      "fold": "ES_E14_to_CH12LX",
+      "config_id": "cfg_d154051279fe",
+      "best_optuna_trial": 42,
+      "learning_rate": 5.370737358188099e-05,
+      "weight_decay": 0.0,
+      "dropout": 0.35,
+      "hpo_validation_mse_mean": 0.9675187885949773,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E06_mouse_xbio",
+      "fold": "CH12LX_to_ES_E14",
+      "config_id": "cfg_bd45b16a6393",
+      "best_optuna_trial": 51,
+      "learning_rate": 0.00031366282574458076,
+      "weight_decay": 0.0,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 1.0589534965776601,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E07_cross_species",
+      "fold": "human_to_mouse",
+      "config_id": "cfg_95be766e0757",
+      "best_optuna_trial": 33,
+      "learning_rate": 0.0004706040356608555,
+      "weight_decay": 0.010217308839568912,
+      "dropout": 0.4,
+      "hpo_validation_mse_mean": 0.8114539455940447,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "GES_SCALAR_C_E",
+      "architecture_name": "LatentGate-Scalar (C \u2190 E)",
+      "experiment": "E08_cross_species_reverse",
+      "fold": "mouse_to_human",
+      "config_id": "cfg_25b3e44d7098",
+      "best_optuna_trial": 26,
+      "learning_rate": 0.00011427165152185919,
+      "weight_decay": 2.1805082411054874e-05,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.9720951590755613,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E01_human_chrom",
+      "fold": "all",
+      "config_id": "cfg_0463631b8368",
+      "best_optuna_trial": 74,
+      "learning_rate": 0.0007123543261384331,
+      "weight_decay": 0.0,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.9085401238626544,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_GM12878",
+      "config_id": "cfg_c5ed43c2ac9c",
+      "best_optuna_trial": 84,
+      "learning_rate": 0.0017476284391231799,
+      "weight_decay": 0.010316718392450838,
+      "dropout": 0.3,
+      "hpo_validation_mse_mean": 0.9590018112397681,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_K562",
+      "config_id": "cfg_18d23fa61012",
+      "best_optuna_trial": 88,
+      "learning_rate": 0.0020980935432341296,
+      "weight_decay": 0.0,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.8756181611085704,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_IMR90",
+      "config_id": "cfg_c98d55c1eb39",
+      "best_optuna_trial": 42,
+      "learning_rate": 2.8298193988637385e-05,
+      "weight_decay": 0.011287985473317488,
+      "dropout": 0.2,
+      "hpo_validation_mse_mean": 0.8562641736191808,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E04_mouse_chrom",
+      "fold": "all",
+      "config_id": "cfg_16bae7909384",
+      "best_optuna_trial": 44,
+      "learning_rate": 0.00043238151705474415,
+      "weight_decay": 0.0,
+      "dropout": 0.45,
+      "hpo_validation_mse_mean": 1.0058114240503717,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E06_mouse_xbio",
+      "fold": "ES_E14_to_CH12LX",
+      "config_id": "cfg_19efa4cc3d94",
+      "best_optuna_trial": 72,
+      "learning_rate": 1.0027544647287878e-05,
+      "weight_decay": 0.015489038692473363,
+      "dropout": 0.0,
+      "hpo_validation_mse_mean": 0.9806282162436731,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E06_mouse_xbio",
+      "fold": "CH12LX_to_ES_E14",
+      "config_id": "cfg_a1f3b96875e9",
+      "best_optuna_trial": 91,
+      "learning_rate": 0.00023345869171782283,
+      "weight_decay": 0.02565419190803963,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 1.0469102749321064,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E07_cross_species",
+      "fold": "human_to_mouse",
+      "config_id": "cfg_949e66e69258",
+      "best_optuna_trial": 7,
+      "learning_rate": 0.0006840261723095583,
+      "weight_decay": 0.0006374084379580149,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.8427019545522016,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_HE_C",
+      "architecture_name": "OutputGate (H+E \u2190 C)",
+      "experiment": "E08_cross_species_reverse",
+      "fold": "mouse_to_human",
+      "config_id": "cfg_93971b4ac912",
+      "best_optuna_trial": 73,
+      "learning_rate": 0.0004643644286027211,
+      "weight_decay": 0.0,
+      "dropout": 0.35,
+      "hpo_validation_mse_mean": 1.0072009933598702,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E01_human_chrom",
+      "fold": "all",
+      "config_id": "cfg_a92ce2b7258c",
+      "best_optuna_trial": 76,
+      "learning_rate": 0.001605904727146833,
+      "weight_decay": 5.145324444855396e-05,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.8992066710329827,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_GM12878",
+      "config_id": "cfg_5f09617cc5d0",
+      "best_optuna_trial": 81,
+      "learning_rate": 0.004112596294622767,
+      "weight_decay": 0.0069049423042428235,
+      "dropout": 0.0,
+      "hpo_validation_mse_mean": 0.9376622211941916,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_K562",
+      "config_id": "cfg_85c25624f0dc",
+      "best_optuna_trial": 57,
+      "learning_rate": 0.0035645661220117977,
+      "weight_decay": 2.208845931074151e-05,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.868397411825513,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E03_human_lobo",
+      "fold": "holdout_IMR90",
+      "config_id": "cfg_4d0898e32c8c",
+      "best_optuna_trial": 95,
+      "learning_rate": 5.620714594500602e-05,
+      "weight_decay": 0.0017587001133643376,
+      "dropout": 0.05,
+      "hpo_validation_mse_mean": 0.847126092931541,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E04_mouse_chrom",
+      "fold": "all",
+      "config_id": "cfg_d7b73631570a",
+      "best_optuna_trial": 58,
+      "learning_rate": 0.0019955646842049336,
+      "weight_decay": 3.2149947158313924e-05,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 1.0056416949053428,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E06_mouse_xbio",
+      "fold": "ES_E14_to_CH12LX",
+      "config_id": "cfg_ada30acc45d1",
+      "best_optuna_trial": 63,
+      "learning_rate": 1.0004766170297483e-05,
+      "weight_decay": 0.0,
+      "dropout": 0.0,
+      "hpo_validation_mse_mean": 0.9722678015348087,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E06_mouse_xbio",
+      "fold": "CH12LX_to_ES_E14",
+      "config_id": "cfg_c77a5d0d0b84",
+      "best_optuna_trial": 66,
+      "learning_rate": 0.0007444163609846688,
+      "weight_decay": 5.646677614712825e-05,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 1.0478733647544196,
+      "primary_final_scope": "absolute/heldout"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E07_cross_species",
+      "fold": "human_to_mouse",
+      "config_id": "cfg_5f2ee4c7a028",
+      "best_optuna_trial": 45,
+      "learning_rate": 0.0009244238390426682,
+      "weight_decay": 6.900853923608504e-05,
+      "dropout": 0.5,
+      "hpo_validation_mse_mean": 0.8471606549527174,
+      "primary_final_scope": "absolute/all"
+    },
+    {
+      "architecture": "SG_CE_H",
+      "architecture_name": "OutputGate (C+E \u2190 H)",
+      "experiment": "E08_cross_species_reverse",
+      "fold": "mouse_to_human",
+      "config_id": "cfg_acbc6484b72c",
+      "best_optuna_trial": 74,
+      "learning_rate": 0.0004242289872870525,
+      "weight_decay": 1.0287821096699391e-06,
+      "dropout": 0.45,
+      "hpo_validation_mse_mean": 1.014429018790404,
+      "primary_final_scope": "absolute/all"
+    }
+  ],
+  "protocols": {
+    "E01_human_chrom/all": {
+      "species_train": "human",
+      "species_eval": "human",
+      "train_biosamples": [
+        "GM12878",
+        "K562",
+        "IMR90"
+      ],
+      "eval_biosamples": [
+        "GM12878",
+        "K562",
+        "IMR90"
+      ],
+      "heldout_biosamples": [],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr9",
+        "chr16",
+        "chr17"
+      ],
+      "primary_final_scope": "absolute/all",
+      "cross_species": false,
+      "final_evaluation_authorized": true
+    },
+    "E03_human_lobo/holdout_GM12878": {
+      "species_train": "human",
+      "species_eval": "human",
+      "train_biosamples": [
+        "K562",
+        "IMR90"
+      ],
+      "eval_biosamples": [
+        "GM12878",
+        "K562",
+        "IMR90"
+      ],
+      "heldout_biosamples": [
+        "GM12878"
+      ],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr9",
+        "chr16",
+        "chr17"
+      ],
+      "primary_final_scope": "absolute/heldout",
+      "cross_species": false,
+      "final_evaluation_authorized": true
+    },
+    "E03_human_lobo/holdout_K562": {
+      "species_train": "human",
+      "species_eval": "human",
+      "train_biosamples": [
+        "GM12878",
+        "IMR90"
+      ],
+      "eval_biosamples": [
+        "GM12878",
+        "K562",
+        "IMR90"
+      ],
+      "heldout_biosamples": [
+        "K562"
+      ],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr9",
+        "chr16",
+        "chr17"
+      ],
+      "primary_final_scope": "absolute/heldout",
+      "cross_species": false,
+      "final_evaluation_authorized": true
+    },
+    "E03_human_lobo/holdout_IMR90": {
+      "species_train": "human",
+      "species_eval": "human",
+      "train_biosamples": [
+        "GM12878",
+        "K562"
+      ],
+      "eval_biosamples": [
+        "GM12878",
+        "K562",
+        "IMR90"
+      ],
+      "heldout_biosamples": [
+        "IMR90"
+      ],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr9",
+        "chr16",
+        "chr17"
+      ],
+      "primary_final_scope": "absolute/heldout",
+      "cross_species": false,
+      "final_evaluation_authorized": true
+    },
+    "E04_mouse_chrom/all": {
+      "species_train": "mouse",
+      "species_eval": "mouse",
+      "train_biosamples": [
+        "ES_E14",
+        "CH12LX"
+      ],
+      "eval_biosamples": [
+        "ES_E14",
+        "CH12LX"
+      ],
+      "heldout_biosamples": [],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr3",
+        "chr16"
+      ],
+      "primary_final_scope": "absolute/all",
+      "cross_species": false,
+      "final_evaluation_authorized": true
+    },
+    "E06_mouse_xbio/ES_E14_to_CH12LX": {
+      "species_train": "mouse",
+      "species_eval": "mouse",
+      "train_biosamples": [
+        "ES_E14"
+      ],
+      "eval_biosamples": [
+        "ES_E14",
+        "CH12LX"
+      ],
+      "heldout_biosamples": [
+        "CH12LX"
+      ],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr3",
+        "chr16"
+      ],
+      "primary_final_scope": "absolute/heldout",
+      "cross_species": false,
+      "final_evaluation_authorized": true
+    },
+    "E06_mouse_xbio/CH12LX_to_ES_E14": {
+      "species_train": "mouse",
+      "species_eval": "mouse",
+      "train_biosamples": [
+        "CH12LX"
+      ],
+      "eval_biosamples": [
+        "ES_E14",
+        "CH12LX"
+      ],
+      "heldout_biosamples": [
+        "ES_E14"
+      ],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr3",
+        "chr16"
+      ],
+      "primary_final_scope": "absolute/heldout",
+      "cross_species": false,
+      "final_evaluation_authorized": true
+    },
+    "E07_cross_species/human_to_mouse": {
+      "species_train": "human",
+      "species_eval": "mouse",
+      "train_biosamples": [
+        "GM12878",
+        "K562",
+        "IMR90"
+      ],
+      "eval_biosamples": [
+        "CH12LX",
+        "ES_E14"
+      ],
+      "heldout_biosamples": [
+        "CH12LX",
+        "ES_E14"
+      ],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr3",
+        "chr16"
+      ],
+      "primary_final_scope": "absolute/all",
+      "cross_species": true,
+      "final_evaluation_authorized": true
+    },
+    "E08_cross_species_reverse/mouse_to_human": {
+      "species_train": "mouse",
+      "species_eval": "human",
+      "train_biosamples": [
+        "ES_E14",
+        "CH12LX"
+      ],
+      "eval_biosamples": [
+        "IMR90",
+        "K562",
+        "GM12878"
+      ],
+      "heldout_biosamples": [
+        "IMR90",
+        "K562",
+        "GM12878"
+      ],
+      "validation_chromosomes": [
+        "chr4"
+      ],
+      "development_chromosomes": [
+        "chr5",
+        "chr11",
+        "chr14"
+      ],
+      "final_chromosomes": [
+        "chr2",
+        "chr9",
+        "chr16",
+        "chr17"
+      ],
+      "primary_final_scope": "absolute/all",
+      "cross_species": true,
+      "final_evaluation_authorized": true
+    }
+  }
+}

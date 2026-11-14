@@ -1,0 +1,45 @@
+# Plan items 4 (E04, absolute expression) and 5 (E05, within-gene state / change on the 2-biosample panel):
+# same trained models, different metrics (as E01/E02 for human).
+id: E04_mouse_chrom
+plan_items: [4, 5]
+status: ready
+description: "Mouse held-out chromosomes; MOUSE-CB-COMMON-v1 train12 x {ES_E14,CH12LX}; early stopping chr4; final = chr2/3/16 (MOUSE-LOCK-v1)"
+species_train: mouse
+species_eval: mouse
+
+splits:
+  train_chromosomes: [chr1, chr6, chr7, chr8, chr9, chr10, chr12, chr13, chr15, chr17, chr18, chr19]
+  validation_chromosomes: [chr4]
+  eval:
+    development: [chr5, chr11, chr14]
+    final: [chr2, chr3, chr16]
+  sealed_eval_splits: [final]
+  source: final_eval/mouse_prep/cohort_lock/mouse_split_plan.json
+  expected_gene_counts: {train: 12883, validation: 1267, development: 3741, final: 3383}
+
+# Authorised by the user on 2026-09-29. Frozen protocol: models / hyperparameters / preprocessing / seeds identical to E01;
+# cohort, TSS mapping, features and split frozen in final_eval/mouse_prep/cohort_lock (lock.json). Nothing tuned on mouse.
+final_evaluation_authorized: true
+primary_split: final
+report: chrom_pair
+
+# Paired comparisons reported as B - A on identical seeds (same list as E01).
+primary_comparisons:
+  - [C, C+H]
+  - [C, C+E]
+  - [C+E, Gated_ES]
+  - [C+H, F1C]
+  - [F1C, F1C_HES]
+  - [C+H+E, F1C_HES]
+  - [Gated_ES, F1C_HES]
+
+folds:
+  - id: all
+    train_biosamples: [ES_E14, CH12LX]
+    validation_biosamples: [ES_E14, CH12LX]
+    eval_biosamples: [ES_E14, CH12LX]
+    heldout_biosamples: []
+    reference_panel: [ES_E14, CH12LX]   # F1C/F1C_HES centring panel R (k = 2 -> fe.models.train_grouped, as in LOBO)
+    direction: "mouse:ES_E14+CH12LX -> mouse:ES_E14+CH12LX (held-out chromosomes)"
+
+models: [C, H, E, C+H, C+E, C+H+E, Gated_ES, F1C, F1C_HES]

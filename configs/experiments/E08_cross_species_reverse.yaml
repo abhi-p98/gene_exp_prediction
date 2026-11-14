@@ -1,0 +1,66 @@
+# Plan items 8 (mouse -> human) and 9 (cross-species change, from the same predictions). E08-primary, mirror of E07.
+# Supersedes the blocked placeholder E08_mouse_to_human.yaml (kept unchanged); decisions taken by the user on 2026-09-29:
+#   C space        : ortholog-projected MOUSE ChromBERT (a human gene gets its 1:1 mouse ortholog's mm10 region embedding;
+#                    mm10_5k_1kb and hg38_6k_1kb spaces are never mixed). H and E are native human features
+#                    (same HiCFoundation / MIX-HIC checkpoints and preprocessing in both species).
+#   ortholog block : every mouse 1:1 ortholog of a human final-evaluation gene is removed from mouse training AND validation.
+#   F1C / F1C_HES  : not evaluated (human inference would need a target-domain centring panel; outside F1C-LOCK-v1).
+#   human eval     : locked human sealed final chr2/9/16/17 (F1C-LOCK-v1, user decision 2026-09-29); chr5/11/14 development
+#                    = non-pristine, not ortholog-blocked, never used for any decision.
+#   change         : three separate contrasts IMR90-K562, IMR90-GM12878, K562-GM12878 (eval_biosamples order below);
+#                    mirrored directions never pooled.
+#   human RNA      : never used before final evaluation (human targets are NaN during fitting and only revealed for scoring).
+id: E08_cross_species_reverse
+plan_items: [8, 9]
+status: ready
+description: "Cross-species: mouse train12 (ortholog-blocked) x ES_E14/CH12LX -> human GM12878/K562/IMR90, 1:1 orthologs, final chr2/9/16/17"
+species_train: mouse
+species_eval: human
+
+splits:
+  # mouse (source) chromosomes: MOUSE-LOCK-v1 (identical to E04/E06)
+  train_chromosomes: [chr1, chr6, chr7, chr8, chr9, chr10, chr12, chr13, chr15, chr17, chr18, chr19]
+  validation_chromosomes: [chr4]
+  # human (target) chromosomes: F1C-LOCK-v1 (identical to E01/E03)
+  eval:
+    development: [chr5, chr11, chr14]   # secondary, non-pristine (not ortholog-blocked); never used for any decision
+    final: [chr2, chr9, chr16, chr17]
+  sealed_eval_splits: [final]
+  source: "mouse final_eval/mouse_prep/cohort_lock/mouse_split_plan.json; human experiments/phase3c_f1c_protocol_lock/final_split_plan.json"
+  expected_gene_counts: {train: 11669, validation: 1051, development: 1808, final: 2663}
+
+cross_species:
+  orthologs: data/orthologs/orthologs_human_mouse_one2one.tsv   # Ensembl 116, 1:1 only
+  c_projection: mouse_ortholog        # human row C := mouse store C of the 1:1 mouse ortholog
+  ortholog_block_splits: [final]      # mouse orthologs of these human splits' genes are removed from mouse train + validation
+  target_restricted_to_orthologs: true
+  locked_source_split_config: E04_mouse_chrom
+  locked_target_split_config: E03_human_lobo
+
+final_evaluation_authorized: true
+primary_split: final
+report: xspecies_rev
+aggregate_subdir: ""                  # outputs directly in manuscript/E08_cross_species_reverse/
+summary_header_file: SUMMARY_protocol.md             # protocol / held-out definitions (written before any result)
+summary_interpretation_file: SUMMARY_interpretation.md
+
+not_evaluated:
+  F1C: "E08-primary: human inference needs a target-domain (transductive) centring panel; not supported by F1C-LOCK-v1"
+  F1C_HES: "E08-primary: human inference needs a target-domain (transductive) centring panel; not supported by F1C-LOCK-v1"
+
+# Paired comparisons reported as B - A on identical seeds.
+primary_comparisons:
+  - [C, Gated_ES]
+  - [E, Gated_ES]
+  - [H, Gated_ES]
+
+folds:
+  - id: mouse_to_human
+    train_biosamples: [ES_E14, CH12LX]
+    validation_biosamples: [ES_E14, CH12LX]
+    eval_biosamples: [IMR90, K562, GM12878]   # order fixes contrasts IMR90-K562, IMR90-GM12878, K562-GM12878
+    heldout_biosamples: [IMR90, K562, GM12878]
+    reference_panel: []                       # no target-domain reference quantity of any kind
+    direction: "mouse:ES_E14+CH12LX (ortholog-blocked) -> human:IMR90+K562+GM12878 (1:1 orthologs, projected mouse C)"
+
+models: [C, H, E, Gated_ES]

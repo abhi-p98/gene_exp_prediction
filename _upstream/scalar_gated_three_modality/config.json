@@ -1,0 +1,19 @@
+{
+  "cohort": "E3A-CB-COMMON",
+  "seeds": [42, 17, 23, 31, 47],
+  "architectures": ["SG_CH_E", "SG_CE_H", "SG_HE_C", "SG_CHE_DIRECT"],
+  "controls": ["Gated_ES", "CONCAT_CH", "CONCAT_CE", "CONCAT_HE", "CONCAT_CHE", "SG_CH", "SG_CE", "SG_HE"],
+  "training_source": "experiments/chrombert_phase4a/scripts/phase4a_paths.py::TRAIN_CFG",
+  "adapter_source": "experiments/phase3b_baseline_state_fusion/scripts/common.py::make_adapter",
+  "head_source": "experiments/phase3b_baseline_state_fusion/scripts/common.py::make_fusion_head",
+  "gate_hidden_dim": 256,
+  "gate_final_weight_std": 0.001,
+  "gate_final_bias": 0.0,
+  "correction_final_init": "zero",
+  "objective": "absolute_expression_mse",
+  "selection": "minimum_chr4_mse",
+  "excluded_chromosomes_previously_examined": ["chr2", "chr9", "chr16", "chr17"],
+  "smoke_seed": 42,
+  "smoke_rows": 512,
+  "smoke_steps": 30
+}

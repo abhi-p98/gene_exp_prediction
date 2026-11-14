@@ -1,0 +1,8 @@
+# Extra deps for extraction/ (in addition to requirements.txt)
+h5py>=3.8
+pyBigWig>=0.3.22
+# Hi-C:
+#   hicstraw  (or cooler) — install per your HiCFoundation environment
+# ChromBERT / MIX-HIC:
+#   follow foundation_tools package install docs (flash-attn, lightning, etc.)
+# Recommended cluster env: ge-chrombert (C/E) + ge-hicfoundation (H)

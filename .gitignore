@@ -1,0 +1,55 @@
+# Local path overrides
+configs/paths.yaml
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.env
+
+# Outputs / caches
+outputs/
+smoke/
+runs/
+*.pt
+*.npz
+*.parquet
+!data/**/*.tsv
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Logs
+*.log
+slurm-*.out
+logs/
+
+# Extraction workspace
+extraction_work/
+
+# Foundation weights / genome assets (keep empty dirs via .gitkeep)
+foundation_tools/**/*.pt
+foundation_tools/**/*.pth
+foundation_tools/**/*.pth.tar
+foundation_tools/**/*.ckpt
+foundation_tools/**/*.hdf5
+foundation_tools/**/*.h5
+foundation_tools/**/*.tar
+foundation_tools/**/*.tar.gz
+foundation_tools/**/*.zip
+foundation_tools/**/*.pth.tar
+foundation_tools/**/*.ckpt
+foundation_tools/**/*.bin
+foundation_tools/**/*.safetensors
+foundation_tools/**/*.hdf5
+foundation_tools/**/*.h5
+!foundation_tools/**/.gitkeep
+!foundation_tools/README.md

@@ -1,0 +1,38 @@
+# Final manuscript evaluation — global settings.
+# Everything produced by final_eval/ stays under final_eval/; historical experiments/ and results/ are read-only.
+
+repo: /home/ap2781@unt.ad.unt.edu/abhishek/gene_exp
+final_eval_root: /home/ap2781@unt.ad.unt.edu/abhishek/gene_exp/final_eval
+
+# 20 fixed seeds shared by every model / split / direction (paired statistics).
+# First five = the historical development seeds; the other 15 were drawn once with
+# numpy.random.default_rng(20260928).permutation(1..9999), excluding 42/17/23/31/47, 101-105 (permutation seeds) and 2026 (bootstrap seed).
+# STATUS: FROZEN 2026-09-28 (approved by user). Do not edit: unit identity and paired statistics depend on this list.
+seeds_frozen: true
+seeds: [42, 17, 23, 31, 47, 1726, 2883, 5406, 1972, 8658, 4499, 3173, 5174, 5066, 4247, 8406, 824, 234, 6715, 5067]
+
+target: "y = log2(mean_TPM + 1)"
+
+# Output roots per run mode. smoke = sealed (final-holdout rows are never forwarded, saved or scored).
+mode_roots:
+  smoke: smoke
+  final: manuscript
+
+# Final-holdout seal. mode=final additionally requires the experiment's `final_evaluation_authorized: true`
+# AND the CLI flag --unseal-final. Flip only when the campaign is frozen.
+seal:
+  require_cli_flag: --unseal-final
+
+slurm:
+  partition: compute
+  gres: gpu:1
+  cpus_per_task: 16
+  mem: 96G
+  time: "12:00:00"
+  conda_sh: /opt/miniconda3/etc/profile.d/conda.sh
+  conda_env: ge-chrombert
+  units_per_task: 20
+
+bootstrap:
+  n: 1000
+  seed: 2026
