@@ -1,6 +1,6 @@
 # Gene Expression Gates
 
-Minimal, reproducible package for **gene expression prediction** with three finalized gating architectures:
+Minimal package for **gene expression prediction** with three finalized gating architectures:
 
 | ID | Name |
 |----|------|
@@ -10,11 +10,10 @@ Minimal, reproducible package for **gene expression prediction** with three fina
 
 Inputs are precomputed **C** (ChromBERT), **H** (HiCFoundation), and **E** (MIX-HIC epigenomic) features. Training uses **per-architecture × experiment × fold** hyperparameters selected by HPO-3 (lowest five-seed mean chr4 validation MSE). Checkpoint selection is source-panel **chr4 validation MSE**; reported metrics use held-out final-test chromosomes.
 
-Verified model, training, fold, and metric code is adapted from the locked `gene_exp` implementations (see `_upstream/PROVENANCE.md`). This package does **not** modify that repository.
 
 ## Setup
 
-**New clone / own data (full pipeline):** see [`docs/CLONE_AND_RUN.md`](docs/CLONE_AND_RUN.md)  
+**New clone / own data (full pipeline):** see [`docs/HOW_TO_RUN.md`](docs/HOW_TO_RUN.md)  
 and populate [`foundation_tools/`](foundation_tools/README.md) (code + weights).
 
 ```bash
@@ -125,7 +124,7 @@ ge_gates/           # train/eval gates from feature store
 extraction/         # raw/foundation → feature store (C/H/E)
 foundation_tools/   # ChromBERT / HiCFoundation / MIX-HIC (populate locally)
 configs/            # experiments, paths, hyperparameters
-docs/               # CLONE_AND_RUN.md for outsider full pipeline
+docs/               # HOW_TO_RUN.md for full pipeline with own data
 scripts/            # CLI entry points (train, extract_features, …)
 data/orthologs/     # cross-species table
 _upstream/          # verbatim copies of verified gate sources
