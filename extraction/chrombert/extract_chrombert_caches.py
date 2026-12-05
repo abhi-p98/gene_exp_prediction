@@ -45,6 +45,12 @@ def main() -> None:
     ap.add_argument("--dtype-probe-n", type=int, default=64, help="genes for fp16/bf16 vs fp32 probe")
     ap.add_argument("--storage-dtype", choices=("float16", "bfloat16"), default="float16")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument(
+        "--max-genes",
+        type=int,
+        default=None,
+        help="Optional cap on genes to extract (integration smoke; default: all)",
+    )
     args = ap.parse_args()
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -60,6 +66,9 @@ def main() -> None:
 
     genes = pd.read_parquet(COHORT_DIR / "e3a_cb_common_genes.parquet").sort_values("cb_gene_index")
     assert genes["cb_gene_index"].tolist() == list(range(len(genes)))
+    if args.max_genes is not None and args.max_genes > 0:
+        genes = genes.iloc[: int(args.max_genes)].copy()
+        genes["cb_gene_index"] = np.arange(len(genes), dtype=np.int64)
     n_genes = len(genes)
     build_indices = genes["build_region_index"].astype(int).to_numpy()
 

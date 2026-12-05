@@ -129,6 +129,14 @@ def run_unit(
         "dropout": hp["dropout"],
         "hp_source": winner.get("hp_source"),
     }
+    try:
+        from ge_gates.data.overlays import fold_spec as _fold_spec
+
+        _fs = _fold_spec(experiment, fold)
+        task["access_model_id"] = _fs["access_model_id"]
+        task["e_encoder_id"] = _fs["e_encoder_id"]
+    except Exception:
+        pass
     directory = unit_dir(model, experiment, fold, seed, cfg_id)
     directory.mkdir(parents=True, exist_ok=True)
     done = directory / "DONE.json"
@@ -144,6 +152,14 @@ def run_unit(
     fd = build_fold(experiment, fold, "final", unseal_final=True, need=("C", "H_center", "E"))
     arrays = scaled_arrays(fd)
     membership = _assert_test_membership(fd, experiment, fold)
+    overlay_info = (fd.audit or {}).get("feature_overlays") or {}
+    if not overlay_info:
+        from ge_gates.data.overlays import has_fold_overlays
+
+        if has_fold_overlays(experiment, fold):
+            raise RuntimeError(
+                f"Fold {experiment}/{fold} requires access_C / es_E overlays but none were applied"
+            )
 
     fd.hide_eval_targets()
     with patched_train_cfg(hp) as applied:
@@ -207,6 +223,9 @@ def run_unit(
             },
             "fold_audit": fd.audit,
             "membership": membership,
+            "feature_overlays": overlay_info,
+            "access_model_id": overlay_info.get("access_model_id"),
+            "e_encoder_id": overlay_info.get("e_encoder_id"),
             "primary_final_scope": scope,
             "selection": "source-training-panel validation chromosomes MSE; improvement < best - 1e-12",
         },

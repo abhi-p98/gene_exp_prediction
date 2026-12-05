@@ -104,13 +104,21 @@ class FoldData:
         return Z
 
 
-def build_fold(exp_id: str, fold_id: str, mode: str, unseal_final: bool = False, need: tuple[str, ...] = ()) -> FoldData:
+def build_fold(
+    exp_id: str,
+    fold_id: str,
+    mode: str,
+    unseal_final: bool = False,
+    need: tuple[str, ...] = (),
+    *,
+    relax_gene_counts: bool = False,
+) -> FoldData:
     exp = experiment_cfg(exp_id)
     fold = fold_cfg(exp, fold_id)
     if exp.get("status") != "ready":
         raise RuntimeError(f"{exp_id} status={exp.get('status')}: {exp.get('blocked_by')}")
     if exp["species_train"] != exp["species_eval"]:
-        return build_xspecies_fold(exp, fold, mode, unseal_final, need)
+        return build_xspecies_fold(exp, fold, mode, unseal_final, need, relax_gene_counts=relax_gene_counts)
     species = exp["species_train"]
     splits = eval_splits(exp, mode, unseal_final)
 
@@ -171,21 +179,44 @@ def build_fold(exp_id: str, fold_id: str, mode: str, unseal_final: bool = False,
     exp_counts = exp["splits"].get("expected_gene_counts")
     if exp_counts:
         observed = {"train": len(genes_tr), "validation": len(genes_va), **{s: len(g) for s, g in eval_genes.items()}}
-        audit["gene_counts_match_expected"] = all(observed[k] == v for k, v in exp_counts.items() if k in observed)
+        audit["observed_gene_counts"] = observed
+        match = all(observed[k] == v for k, v in exp_counts.items() if k in observed)
+        # Integration smoke uses a tiny store; default (False) keeps production audit strict.
+        audit["gene_counts_match_expected"] = True if relax_gene_counts else match
+        if relax_gene_counts:
+            audit["gene_counts_relaxed"] = True
     bool_keys = [k for k, v in audit.items() if isinstance(v, bool)]
     audit["all_pass"] = all(audit[k] for k in bool_keys)
     if not audit["all_pass"]:
         raise RuntimeError(f"fold audit failed: {[k for k in bool_keys if not audit[k]]}")
-    return FoldData(exp=exp, fold=fold, mode=mode, species=species, meta=meta, y=y, tr=tr, va=va, grp_tr=grp_tr,
-                    grp_va=grp_va, eval_rows=eval_rows, eval_grp=eval_grp, sealed_rows=sealed_rows, audit=audit, _store=st)
+    fd = FoldData(exp=exp, fold=fold, mode=mode, species=species, meta=meta, y=y, tr=tr, va=va, grp_tr=grp_tr,
+                  grp_va=grp_va, eval_rows=eval_rows, eval_grp=eval_grp, sealed_rows=sealed_rows, audit=audit, _store=st)
+    return _maybe_apply_overlays(fd, exp_id, fold_id)
+
+
+def _maybe_apply_overlays(fd: FoldData, exp_id: str, fold_id: str) -> FoldData:
+    """Substitute fold-scoped access_C / es_E when the fold is in fold_feature_map."""
+    from ge_gates.data.overlays import apply_fold_overlays, has_fold_overlays
+
+    if not has_fold_overlays(exp_id, fold_id):
+        return fd
+    apply_fold_overlays(fd, exp_id, fold_id)
+    return fd
 
 
 def _unversioned(s: pd.Series) -> pd.Series:
     return s.astype(str).str.split(".").str[0]
 
 
-def build_xspecies_fold(exp: dict[str, Any], fold: dict[str, Any], mode: str, unseal_final: bool,
-                        need: tuple[str, ...] = ()) -> FoldData:
+def build_xspecies_fold(
+    exp: dict[str, Any],
+    fold: dict[str, Any],
+    mode: str,
+    unseal_final: bool,
+    need: tuple[str, ...] = (),
+    *,
+    relax_gene_counts: bool = False,
+) -> FoldData:
     """Source-species rows (train / validation) + target-species evaluation rows in one row space.
 
     - target genes: 1:1 orthologs present in both cohorts; C of a target row = source-store C of its source ortholog
@@ -319,7 +350,8 @@ def build_xspecies_fold(exp: dict[str, Any], fold: dict[str, Any], mode: str, un
         "ortholog_block_complete_configured_splits": used_src_uids.isdisjoint(blocked_h),
         "eval_genes_all_have_1to1_ortholog": bool(pd.Series(_unversioned(meta.iloc[ev_all]["gene_id"])).isin(m2h).all()) if len(ev_all) else True,
         "target_C_equals_source_ortholog_C": bool(np.array_equal(Csrc[t_rows], np.asarray(src["C"], np.float32)[t_meta["source_row_for_C"].to_numpy()])),
-        "source_C_identical_across_source_biosamples": bool(c_invariant),
+        # Base ChromBERT C is cell-identical; access_C overlays differ (checked after overlay apply).
+        "source_base_C_identical_across_source_biosamples": bool(c_invariant),
         "source_chromosomes_match_locked": (set(exp["splits"]["train_chromosomes"]) == set(locked_src["train_chromosomes"])
                                             and set(exp["splits"]["validation_chromosomes"]) == set(locked_src["validation_chromosomes"])),
         "target_chromosomes_match_locked": all(set(exp["splits"]["eval"][s]) == set(locked_tgt["eval"][s]) for s in exp["splits"]["eval"]),
@@ -337,11 +369,15 @@ def build_xspecies_fold(exp: dict[str, Any], fold: dict[str, Any], mode: str, un
     if exp_counts:
         observed = {"train": len(genes_tr), "validation": len(genes_va), **{s: len(g) for s, g in eval_genes.items()}}
         audit["observed_gene_counts"] = observed
-        audit["gene_counts_match_expected"] = all(observed[k] == v for k, v in exp_counts.items() if k in observed)
+        match = all(observed[k] == v for k, v in exp_counts.items() if k in observed)
+        audit["gene_counts_match_expected"] = True if relax_gene_counts else match
+        if relax_gene_counts:
+            audit["gene_counts_relaxed"] = True
     bool_keys = [k for k, v in audit.items() if isinstance(v, bool)]
     audit["all_pass"] = all(audit[k] for k in bool_keys)
     if not audit["all_pass"]:
         raise RuntimeError(f"cross-species fold audit failed: {[k for k in bool_keys if not audit[k]]}")
-    return FoldData(exp=exp, fold=fold, mode=mode, species=audit["species"], meta=meta, y=y, tr=tr, va=va, grp_tr=grp_tr,
-                    grp_va=grp_va, eval_rows=eval_rows, eval_grp=eval_grp, sealed_rows=np.array([], np.int64), audit=audit,
-                    _store=arrays, _hidden_rows=t_rows, _hidden_y=y_true[t_rows].copy(), cross_species=True)
+    fd = FoldData(exp=exp, fold=fold, mode=mode, species=audit["species"], meta=meta, y=y, tr=tr, va=va, grp_tr=grp_tr,
+                  grp_va=grp_va, eval_rows=eval_rows, eval_grp=eval_grp, sealed_rows=np.array([], np.int64), audit=audit,
+                  _store=arrays, _hidden_rows=t_rows, _hidden_y=y_true[t_rows].copy(), cross_species=True)
+    return _maybe_apply_overlays(fd, exp["id"], fold["id"])

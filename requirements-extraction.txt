@@ -1,8 +1,15 @@
 # Extra deps for extraction/ (in addition to requirements.txt)
 h5py>=3.8
 pyBigWig>=0.3.22
+einops>=0.7
+scipy>=1.10
 # Hi-C:
 #   hicstraw  (or cooler) — install per your HiCFoundation environment
-# ChromBERT / MIX-HIC:
-#   follow foundation_tools package install docs (flash-attn, lightning, etc.)
-# Recommended cluster env: ge-chrombert (C/E) + ge-hicfoundation (H)
+# ChromBERT (stage chrombert / mouse ChromBERT):
+#   Requires flash-attn + ChromBERT package in the *active* Python env.
+#   flash-attn is NOT pip-installed by this file (build depends on CUDA/torch).
+#   Typical pattern: a dedicated conda env with matching torch + flash-attn,
+#   then run only ChromBERT extract there; use the main CUDA env for E-S /
+#   AccessAdapter / gates. See docs/HOW_TO_RUN.md § Environments.
+# E-S pretrain + AccessAdapter fit need CUDA PyTorch (train from your data;
+#   no lab E-S / AccessAdapter releases required)

@@ -11,7 +11,7 @@ from torch import nn
 from .components import TRAIN_CFG, mlp_head
 
 DIMS = {"C": 768, "H": 1024, "E": 1024}
-# Finalized LatentGate only: target C conditioned on source E.
+# Finalized LatentGate only: target C gated by source E.
 MODELS = {
     "GES_SCALAR_C_E": ("C", "E", True),
 }

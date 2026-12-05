@@ -1,13 +1,12 @@
 # Clone → run on your own data
 
-
-
 ## What this repo provides
 
-1. **`extraction/`** — turn Hi-C / ATAC(+DNase) / RNA into a feature store (`C`, `H`, `E`, labels)
-2. **`ge_gates/`** — train/eval the three finalized gates on that store
+1. **`extraction/`** — turn Hi-C / ATAC(+DNase) / RNA into a feature store (`C`, `H`, `E`) plus fold-scoped **access_C** / **es_E** overlays  
+2. **`ge_gates/`** — train/eval the three finalized gates on that store + overlays  
 
-It does **not** ship foundation model code, weights, or your raw data.
+You supply **public foundation packages + weights** (ChromBERT, HiCFoundation, MIX-HIC **code**) and **your assays**.  
+
 
 ## One-time setup
 
@@ -22,37 +21,59 @@ pip install -r requirements-extraction.txt
 cp configs/paths.example.yaml configs/paths.yaml
 ```
 
+### Environments (important)
+
+| Workload | Env needs |
+|----------|-----------|
+| Gate train / E-S pretrain / AccessAdapter / HiCFoundation | CUDA PyTorch + `requirements.txt` + `requirements-extraction.txt` (+ `hicstraw`) |
+| **ChromBERT extract** (`--stage chrombert`, mouse ChromBERT) | **Same stack plus `flash-attn`** matching your CUDA/torch build |
+
+`flash-attn` is **not** installed by `requirements-extraction.txt` (it must match torch/CUDA). Install it in a ChromBERT-capable env (or a dedicated conda env), then run ChromBERT stages there with the same `GE_GATES_PATHS` / `configs/paths.yaml`. Other stages can use an env without `flash-attn`.
+
+```bash
+# Example: check which env you are in
+python scripts/verify_setup.py --check-extraction   # WARN if flash_attn missing
+```
+
+This package does **not** import or require a sibling `gene_exp` tree. Point `paths.yaml` at public foundation assets under `foundation_tools/` and at **your** assays. (`configs/paths.yaml` is gitignored; use `paths.example.yaml`.)
+
 ### 1. Foundation code + weights
 
-Populate `foundation_tools/` exactly as described in [`foundation_tools/README.md`](../foundation_tools/README.md).
+Populate `foundation_tools/` as in [`foundation_tools/README.md`](../foundation_tools/README.md).
 
-You need **both** package code **and** checkpoint/genome files. Empty placeholder folders are not enough.
+Also set in `paths.yaml`:
 
-Minimum check (must pass before extraction):
+- `feature_store`, `feature_overlays`, `output_dir`
+- `extraction.access_adapters` — **output** dir for AccessAdapter fits (created if missing)
+- `extraction.mixhic.es_checkpoints` — **output** dir for E-S fits (created if missing)
+- `extraction.mixhic.e0_cache` — E0 epi cache (or default under `extraction_work/`)
+- Hi-C / ATAC / DNase / RNA paths under `hicfoundation.hic_files` and `mixhic.tracks` / `tpm_tables`
 
 ```bash
 python scripts/verify_setup.py --check-extraction
 ```
 
-### 2. Point `paths.yaml` at *your* assays
-
-Edit `configs/paths.yaml` (gitignored; keep local absolute paths out of commits if you prefer):
+### 2. Point `paths.yaml` at your assays
 
 ```yaml
-feature_store: feature_store          # output of extraction
+feature_store: feature_store
+feature_overlays: feature_overlays
 output_dir: outputs
 extraction:
   foundation_tools: foundation_tools
   work_dir: extraction_work
+  access_adapters: extraction_work/access_adapters   # written by stage access
   hicfoundation:
     hic_files:
       CELL_A: /path/to/CELL_A.hic
       CELL_B: /path/to/CELL_B.hic
   mixhic:
+    es_checkpoints: extraction_work/es_checkpoints   # written by stage es_pretrain
+    e0_cache: extraction_work/mixhic/e0_cache
     tracks:
       CELL_A:
-        species: human          # or mouse
-        assembly: hg38          # or mm10
+        species: human
+        assembly: hg38
         atac: /path/to/CELL_A_atac.bigWig
         dnase: /path/to/CELL_A_dnase.bigWig
         genes: /path/to/genes_tss.csv
@@ -62,37 +83,62 @@ extraction:
       CELL_B: /path/to/CELL_B_tpm.tsv
 ```
 
-Biosample keys must be consistent across Hi-C, tracks, TPM tables, and the experiment YAML.
-Every gene used must have all listed biosamples (complete panel).
+Biosample keys must match across Hi-C, tracks, TPM, and experiment YAML.
 
-### 3. Experiment config for your panel
+### 3. Experiment config
 
-Shipped YAMLs under `configs/experiments/` use the original biosample names (`GM12878`, `K562`, …).
+Shipped YAMLs under `configs/experiments/` use the original panel (`GM12878`, `K562`, …).
 
 For new cell lines:
 
 ```bash
 cp configs/experiments/templates/custom_chrom.yaml \
    configs/experiments/MY_PANEL_chrom.yaml
-# edit id + biosample lists to match paths.yaml / feature_store
+# edit id + biosample lists
 ```
 
-Chromosome splits may stay as in the template (same protocol as the paper) or be changed in the YAML; training asserts final/validation chromosomes against **your** experiment file.
+Protocol folds (E01–E08) assume the original 5-biosample panel and `configs/feature_maps/fold_feature_map.yaml`. For a custom panel, start with a single chrom experiment (template) and train AccessAdapter / E-S for that panel only.
 
-## Run extraction
+## Recommended: full pipeline entry point
+
+```bash
+# All extraction stages in order (trains E-S + AccessAdapters from your data)
+python scripts/run_pipeline.py --extract-only
+
+# Extraction + train all three gated architectures for one fold/seed
+python scripts/run_pipeline.py --train-gates --model all \
+  --experiment E01_human_chrom --fold all --seed 42
+
+# Gates only (store + overlays already built)
+python scripts/run_pipeline.py --gates-only --train-gates --model all \
+  --experiment E01_human_chrom --fold all --seed 42
+```
+
+`--model` accepts one id, a comma-separated list, or `all`  
+(`GES_SCALAR_C_E`, `SG_HE_C`, `SG_CE_H`).
+
+Stage order:
+
+`labels → epigenome → chrombert → hicfoundation → mouse → assemble → es_pretrain → mixhic → access`
+
+Checkpoints written by the pipeline: `es_checkpoints/*/best.pt` (`es_pretrain`),  
+`access_adapters/*/access_adapter_best.pt` (`access`), gate units under `output_dir` (`--train-gates`).
+
+### Stage-level commands (same as before)
 
 ```bash
 python scripts/extract_features.py --list-stages
-
-python scripts/extract_features.py --stage labels
 python scripts/extract_features.py --stage epigenome
-python scripts/extract_features.py --stage mixhic
-python scripts/extract_features.py --stage chrombert
-python scripts/extract_features.py --stage hicfoundation
-python scripts/extract_features.py --stage assemble -- --species human
+python scripts/extract_features.py --stage es_pretrain          # trains 7 encoders (GPU, long)
+python scripts/extract_features.py --stage mixhic               # write es_E overlays
+python scripts/extract_features.py --stage access               # fit adapters + access_C
 ```
 
-Result: `feature_store/human/` (and/or `mouse/`) with `C.npy`, `H_*.npy`, `E.npy`, `meta.parquet`.
+#only smoke test (not needed)
+
+```bash
+python scripts/extract_features.py --stage es_pretrain -- --all --smoke --allow-cpu
+```
 
 ## Train a gate
 
@@ -100,42 +146,27 @@ Result: `feature_store/human/` (and/or `mouse/`) with `C.npy`, `H_*.npy`, `E.npy
 python scripts/verify_setup.py --device-smoke --check-data
 python scripts/train.py \
   --model GES_SCALAR_C_E \
-  --experiment MY_PANEL_chrom \
+  --experiment E01_human_chrom \
   --fold all \
   --seed 42
 ```
 
-### Hyperparameters on new data
+## Compute / data expectations
 
-`configs/hyperparameters/winners_27.json` locks HPs for the **original** 9 folds only.
+| Step | Needs | Notes |
+|------|--------|------|
+| ChromBERT / HiCF extract | GPU recommended | Public pretrained weights |
+| `es_pretrain` | **GPU**, Hi-C + E0 | ~hours–days × 7 encoders; multimodal, epoch≥10 for best.pt |
+| `access` | GPU/CPU | Fits 9 AccessAdapters on train chroms only |
+| Gate train | GPU recommended | Uses locked HPs for protocol folds |
 
-For a new experiment id, training automatically reuses **`E01_human_chrom/all`** HPs for that architecture (recorded as `hp_source` in the run config). Alternatives:
+Optional KR CSR Hi-C caches (preferred for mouse paper match) go under `extraction.mixhic.sparse_hic_root`. Without them, hicstraw SCALE from your `.hic` files is used.
 
-```bash
-# borrow a specific locked winner
-python scripts/train.py ... --hp-from E01_human_chrom/all
+## Modes
 
-# or set HPs explicitly
-python scripts/train.py ... --lr 1e-3 --weight-decay 0.0 --dropout 0.5
-```
+| Mode | Need | Entry |
+|------|------|-------|
+| **A. Feature store + overlays ready** | store + overlays | `scripts/train.py` |
+| **B. Raw assays** | foundation_tools + paths.yaml assays | `scripts/run_pipeline.py` |
 
-Re-tuning on the new panel is not automated in this package.
 
-## Two supported modes
-
-| Mode | What they need | Entry |
-|------|----------------|-------|
-| **A. Have a feature store already** | only `feature_store/` | `scripts/train.py` |
-| **B. Have raw assays** | foundation_tools + paths.yaml assays | `scripts/extract_features.py` then train |
-
-## Common failures
-
-- Weights present but **package code** missing under `ChromBERT/`, `HiCFoundation/`, or `MIX-HIC/loop_detection/`
-- ChromBERT missing `hdf5` / `mask_tsv` (not only the `.ckpt`)
-- Biosample names in `paths.yaml` don’t match experiment YAML / `meta.parquet`
-- Incomplete gene×biosample panel (assemble/alignment audits will fail)
-- `verify_setup.py --check-extraction` still FAIL → do not start extraction yet
-
-## Envs
-
-Extraction is heavy: use a CUDA PyTorch env. On our cluster, `ge-chrombert` (C/E) and `ge-hicfoundation` (H) are typical; a single env with all deps also works if you install `requirements-extraction.txt` extras (`hicstraw`, `pyBigWig`, etc.).

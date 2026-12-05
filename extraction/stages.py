@@ -40,18 +40,48 @@ def stage_epigenome(argv: list[str] | None = None) -> dict[str, Any]:
     return _run_script(EXTRACTION_ROOT / "mixhic" / "preprocessing" / "run_e0_build.py", argv)
 
 
+def stage_es_pretrain(argv: list[str] | None = None) -> dict[str, Any]:
+    """Fold-safe multimodal E-S pretrain → ``es_checkpoints/{encoder_id}/best.pt``.
+
+    Trains from random init (official MIX-HIC NeurIPS weights are not used).
+    Requires E0 cache + Hi-C paths in ``paths.yaml``.
+    """
+    a = argv if argv else ["--all"]
+    return _run_script(EXTRACTION_ROOT / "mixhic" / "pretrain" / "train_all_encoders.py", a)
+
+
 def stage_mixhic(argv: list[str] | None = None) -> dict[str, Any]:
-    """MIX-HIC embeddings (E2) + E3A aligned dataset."""
-    a = _run_script(EXTRACTION_ROOT / "mixhic" / "extract_e2_embeddings.py", argv)
-    b = _run_script(EXTRACTION_ROOT / "mixhic" / "build_e3a_dataset.py", argv)
-    return {"e2": a, "e3a": b}
+    """Extract es_E overlays from trained E-S encoders (batch_first ESEncoder)."""
+    a = argv if argv else ["--all-encoders", "--species", "both"]
+    return _run_script(EXTRACTION_ROOT / "mixhic" / "extract_es_embeddings.py", a)
 
 
 def stage_chrombert(argv: list[str] | None = None) -> dict[str, Any]:
-    """ChromBERT cohort + region embeddings (C)."""
+    """ChromBERT cohort + base region embeddings (AccessAdapter is the ``access`` stage)."""
     a = _run_script(EXTRACTION_ROOT / "chrombert" / "build_e3a_cb_common.py", argv)
     b = _run_script(EXTRACTION_ROOT / "chrombert" / "extract_chrombert_caches.py", argv)
-    return {"cohort": a, "embeddings": b}
+    return {"cohort": a, "base_embeddings": b}
+
+
+def stage_access(argv: list[str] | None = None) -> dict[str, Any]:
+    """Multi-scale BW features → fit AccessAdapters → encode access_C overlays.
+
+    Requires an assembled feature_store (meta + base C) and ATAC/DNase tracks in paths.yaml.
+    """
+    out: dict[str, Any] = {}
+    out["bw_features"] = _run_script(
+        EXTRACTION_ROOT / "chrombert" / "extract_bw_features.py",
+        argv if argv else ["--species", "both"],
+    )
+    out["fit_access"] = _run_script(
+        EXTRACTION_ROOT / "chrombert" / "fit_access_models.py",
+        ["--all-folds"] if not argv else argv,
+    )
+    out["encode_access_C"] = _run_script(
+        EXTRACTION_ROOT / "chrombert" / "encode_access_C.py",
+        ["--all-folds"] if not argv else argv,
+    )
+    return out
 
 
 def stage_hicfoundation(argv: list[str] | None = None) -> dict[str, Any]:
@@ -93,11 +123,13 @@ def stage_assemble(argv: list[str] | None = None) -> dict[str, Any]:
 RUNNERS: dict[str, Callable[[list[str] | None], dict[str, Any]]] = {
     "labels": stage_labels,
     "epigenome": stage_epigenome,
-    "mixhic": stage_mixhic,
     "chrombert": stage_chrombert,
     "hicfoundation": stage_hicfoundation,
     "mouse": stage_mouse,
     "assemble": stage_assemble,
+    "es_pretrain": stage_es_pretrain,
+    "mixhic": stage_mixhic,
+    "access": stage_access,
 }
 
 

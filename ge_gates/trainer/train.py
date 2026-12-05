@@ -35,12 +35,17 @@ def predict_flat(model, X, device, batch: int = 512):
 
 
 def train_with_history(model, arrays, name, fd, device, seed, cfg):
-    """Mirror phase4a train_flat/train_pair with epoch-level history recording."""
+    """Mirror phase4a train_flat/train_pair with epoch-level history recording.
+
+    Optional ``cfg['max_steps']`` caps optimizer steps per epoch (integration smoke only).
+    """
     set_seed(seed)
     model = model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=float(cfg["lr"]), weight_decay=float(cfg["weight_decay"]))
     g = torch.Generator()
     g.manual_seed(seed)
+    max_steps = cfg.get("max_steps")
+    max_steps = int(max_steps) if max_steps is not None else None
 
     if name.startswith("GES_"):
         _, target, source, _ = SPECS[name]
@@ -89,12 +94,16 @@ def train_with_history(model, arrays, name, fd, device, seed, cfg):
     for epoch in range(1, int(cfg["max_epochs"]) + 1):
         model.train()
         losses = []
+        steps = 0
         for batch in loader:
             opt.zero_grad(set_to_none=True)
             loss = step_batch(batch)
             loss.backward()
             opt.step()
             losses.append(float(loss.detach().cpu()))
+            steps += 1
+            if max_steps is not None and steps >= max_steps:
+                break
         vmse = val_mse()
         improved = vmse < best_val - 1e-12
         if improved:
@@ -106,15 +115,20 @@ def train_with_history(model, arrays, name, fd, device, seed, cfg):
         history.append(
             {
                 "epoch": epoch,
-                "train_mse": float(np.mean(losses)),
+                "train_mse": float(np.mean(losses)) if losses else float("nan"),
                 "val_mse": vmse,
                 "best_val_mse": best_val,
                 "patience_left": patience,
                 "improved": improved,
+                "n_steps": steps,
             }
         )
         if patience <= 0:
             break
+    if best_state is None:
+        best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+        best_epoch = max(1, int(cfg["max_epochs"]))
+        best_val = float(history[-1]["val_mse"]) if history else float("inf")
     model.load_state_dict(best_state)
     model.to(device)
     return model, best_epoch, best_val, history

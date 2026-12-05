@@ -1,0 +1,140 @@
+# Fold → access adapter + E-S encoder mapping (9 folds).
+# Checkpoints and overlay arrays live outside git (see paths.example.yaml).
+
+splits:
+  human:
+    train: [chr1, chr3, chr6, chr7, chr8, chr10, chr12, chr13, chr15, chr18, chr19, chr20, chr21, chr22]
+    validation: [chr4]
+    development: [chr5, chr11, chr14]
+    final: [chr2, chr9, chr16, chr17]
+  mouse:
+    train: [chr1, chr6, chr7, chr8, chr9, chr10, chr12, chr13, chr15, chr17, chr18, chr19]
+    validation: [chr4]
+    development: [chr5, chr11, chr14]
+    final: [chr2, chr3, chr16]
+
+# Default access-adapter fit chromosomes (subset of train; never chr4/dev/final)
+access_val_chroms:
+  human: [chr8, chr21]
+  mouse: [chr18, chr19]
+
+encoders:
+  - human_all3_trainChrom
+  - human_lobo_excl_GM12878
+  - human_lobo_excl_K562
+  - human_lobo_excl_IMR90
+  - mouse_both_trainChrom
+  - mouse_xbio_excl_CH12LX
+  - mouse_xbio_excl_ES_E14
+
+folds:
+  - experiment: E01_human_chrom
+    fold: all
+    source_species: human
+    e_encoder_id: human_all3_trainChrom
+    access_model_id: access_human_all3
+    fit_biosamples: [GM12878, K562, IMR90]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: []
+    ortholog_block_target: null
+    xspecies_anchor_biosample: null
+
+  - experiment: E03_human_lobo
+    fold: holdout_GM12878
+    source_species: human
+    e_encoder_id: human_lobo_excl_GM12878
+    access_model_id: access_human_excl_GM12878
+    fit_biosamples: [K562, IMR90]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: [GM12878]
+    ortholog_block_target: null
+    xspecies_anchor_biosample: null
+
+  - experiment: E03_human_lobo
+    fold: holdout_K562
+    source_species: human
+    e_encoder_id: human_lobo_excl_K562
+    access_model_id: access_human_excl_K562
+    fit_biosamples: [GM12878, IMR90]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: [K562]
+    ortholog_block_target: null
+    xspecies_anchor_biosample: null
+
+  - experiment: E03_human_lobo
+    fold: holdout_IMR90
+    source_species: human
+    e_encoder_id: human_lobo_excl_IMR90
+    access_model_id: access_human_excl_IMR90
+    fit_biosamples: [GM12878, K562]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: [IMR90]
+    ortholog_block_target: null
+    xspecies_anchor_biosample: null
+
+  - experiment: E04_mouse_chrom
+    fold: all
+    source_species: mouse
+    e_encoder_id: mouse_both_trainChrom
+    access_model_id: access_mouse_both
+    fit_biosamples: [ES_E14, CH12LX]
+    eval_biosamples: [ES_E14, CH12LX]
+    heldout_biosamples: []
+    ortholog_block_target: null
+    xspecies_anchor_biosample: null
+
+  - experiment: E06_mouse_xbio
+    fold: ES_E14_to_CH12LX
+    source_species: mouse
+    e_encoder_id: mouse_xbio_excl_CH12LX
+    access_model_id: access_mouse_excl_CH12LX
+    fit_biosamples: [ES_E14]
+    eval_biosamples: [ES_E14, CH12LX]
+    heldout_biosamples: [CH12LX]
+    ortholog_block_target: null
+    xspecies_anchor_biosample: null
+
+  - experiment: E06_mouse_xbio
+    fold: CH12LX_to_ES_E14
+    source_species: mouse
+    e_encoder_id: mouse_xbio_excl_ES_E14
+    access_model_id: access_mouse_excl_ES_E14
+    fit_biosamples: [CH12LX]
+    eval_biosamples: [ES_E14, CH12LX]
+    heldout_biosamples: [ES_E14]
+    ortholog_block_target: null
+    xspecies_anchor_biosample: null
+
+  - experiment: E07_cross_species
+    fold: human_to_mouse
+    source_species: human
+    e_encoder_id: human_all3_trainChrom
+    access_model_id: access_human_e07_orthoblock
+    fit_biosamples: [GM12878, K562, IMR90]
+    eval_biosamples: [GM12878, K562, IMR90]
+    heldout_biosamples: []
+    ortholog_block_target: mouse
+    xspecies_anchor_biosample: GM12878
+
+  - experiment: E08_cross_species_reverse
+    fold: mouse_to_human
+    source_species: mouse
+    e_encoder_id: mouse_both_trainChrom
+    access_model_id: access_mouse_e08_orthoblock
+    fit_biosamples: [ES_E14, CH12LX]
+    eval_biosamples: [ES_E14, CH12LX]
+    heldout_biosamples: []
+    ortholog_block_target: human
+    xspecies_anchor_biosample: ES_E14
+
+# Optional aliases from historical folder names → public access_model_id
+access_model_aliases:
+  cond_human_all3: access_human_all3
+  cond_human_excl_GM12878: access_human_excl_GM12878
+  cond_human_excl_K562: access_human_excl_K562
+  cond_human_excl_IMR90: access_human_excl_IMR90
+  cond_mouse_both: access_mouse_both
+  cond_mouse_excl_CH12LX: access_mouse_excl_CH12LX
+  cond_mouse_excl_ES_E14: access_mouse_excl_ES_E14
+  cond_human_e07_orthoblock: access_human_e07_orthoblock
+  cond_mouse_e08_orthoblock: access_mouse_e08_orthoblock

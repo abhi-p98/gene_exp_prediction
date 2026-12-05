@@ -13,7 +13,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from common import dump_json, load_central_row, load_cohort  # noqa: E402
-from paths import ARTIFACTS, CACHE, CENTER_IDX, CELLS, DIAG, GRID_TOKENS  # noqa: E402
+from paths import ARTIFACTS, CACHE, CENTER_IDX, CELLS, DIAG, E4A_PER_CELL, GRID_TOKENS  # noqa: E402
 
 
 def cosine(a: np.ndarray, b: np.ndarray, axis: int = -1) -> np.ndarray:
@@ -170,13 +170,13 @@ def main() -> None:
         "note": "locus_id is chrom:bin; with 3 cells expected multiplicity=3 for unique gene-bin",
     }
 
-    # chromosome-edge padding: re-check from saved bounds
+    # chromosome-edge padding: re-check from saved bounds (under extraction work E4A cache)
     pad_info = {}
     for cell in CELLS:
-        bp = Path(
-            f"/home/ap2781@unt.ad.unt.edu/abhishek/gene_exp/experiments/mixhic_epigenomic_prediction/"
-            f"E4A_hicfoundation_embeddings/per_cell/{cell}/w240/bounds.json"
-        )
+        bp = E4A_PER_CELL / cell / "w240" / "bounds.json"
+        if not bp.is_file():
+            pad_info[cell] = {"status": "missing_bounds", "path": str(bp)}
+            continue
         bounds = json.loads(bp.read_text())
         pad_info[cell] = {
             "n_loci": len(bounds),

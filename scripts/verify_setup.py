@@ -112,10 +112,12 @@ def main() -> None:
 
             fd = build_fold(exp, fold, "final", unseal_final=True, need=("C", "H_center", "E"))
             arrays = scaled_arrays(fd)
+            ov = (fd.audit or {}).get("feature_overlays") or {}
             ok(
                 "fold_load",
                 f"train={len(fd.tr)} val={len(fd.va)} final={len(fd.eval_rows.get('final', []))} "
-                f"C={arrays['C'].shape} H={arrays['H'].shape} E={arrays['E'].shape}",
+                f"C={arrays['C'].shape} H={arrays['H'].shape} E={arrays['E'].shape} "
+                f"access={ov.get('access_model_id')} enc={ov.get('e_encoder_id')}",
             )
         except Exception as e:
             fail("fold_load", repr(e))
@@ -129,12 +131,17 @@ def main() -> None:
             ok("extraction_stages", ",".join(STAGES))
             ok("extraction_work_dir", str(work_dir()))
             ok("foundation_tools", str(ft))
-            for name in ("ChromBERT", "HiCFoundation", "MIX-HIC"):
+            for name in ("ChromBERT", "HiCFoundation"):
                 path = ft / name
                 if path.is_dir():
                     ok(f"foundation_{name}", str(path))
                 else:
                     fail(f"foundation_{name}", f"missing {path}")
+            mix_dir = ft / "MIX-HIC"
+            if mix_dir.is_dir():
+                ok("foundation_MIX-HIC", str(mix_dir))
+            else:
+                ok("foundation_MIX-HIC", f"optional / missing under {mix_dir}")
             ckpt = hic_paths()["checkpoint"]
             if ckpt.is_file():
                 ok("hicfoundation_checkpoint", str(ckpt))
@@ -178,18 +185,70 @@ def main() -> None:
 
             mix = mixhic_paths()
             loop = Path(mix["loop_detection"])
+            # Package code required for E-S pretrain map branch. Official NeurIPS .pt
+            # weights are NOT loaded into our batch_first E-S trainer.
             if _has_package_code(loop, ("Models", "utils.py", "pretrain.py", "trainer_finetune_loop.py")):
-                ok("mixhic_loop_detection", str(loop))
+                ok("mixhic_loop_detection", f"{loop} (code only; NeurIPS weights unused for E-S)")
             else:
                 fail(
                     "mixhic_loop_detection",
-                    f"MIX-HIC loop_detection package code missing under {loop} "
-                    "(need Models/ or utils.py — checkpoints-only placeholder fails)",
+                    f"MIX-HIC loop_detection package required under {loop} "
+                    "for es_pretrain map-branch imports",
                 )
-            if Path(mix["checkpoint"]).is_file():
-                ok("mixhic_checkpoint", str(mix["checkpoint"]))
-            else:
-                fail("mixhic_checkpoint", f"missing {mix['checkpoint']}")
+
+            es_root = Path(mix["es_checkpoints"])
+            es_root.mkdir(parents=True, exist_ok=True)
+            n_ckpt = sum(1 for p in es_root.glob("*/best.pt") if p.is_file())
+            ok(
+                "es_checkpoints",
+                f"{es_root} ({n_ckpt} encoder best.pt; train via stage es_pretrain)",
+            )
+
+            from extraction.config import access_paths
+            from ge_gates.data.overlays import list_encoder_ids, load_fold_feature_map, overlays_root
+
+            fmap = load_fold_feature_map()
+            assert len(fmap.get("folds") or []) == 9
+            assert len(list_encoder_ids()) == 7
+            ok("fold_feature_map", "9 folds / 7 encoders")
+            ov = overlays_root()
+            ov.mkdir(parents=True, exist_ok=True)
+            ok("feature_overlays_root", str(ov))
+
+            ap = access_paths()
+            ad = Path(ap["access_adapters"])
+            ad.mkdir(parents=True, exist_ok=True)
+            n_ad = sum(
+                1
+                for p in ad.iterdir()
+                if p.is_dir() and (p / "access_adapter_best.pt").is_file()
+            )
+            ok(
+                "access_adapters",
+                f"{ad} ({n_ad} adapter ckpts; train via stage access)",
+            )
+
+            # ChromBERT extract needs flash_attn (often a separate conda env).
+            try:
+                import flash_attn  # noqa: F401
+
+                ok("flash_attn", getattr(flash_attn, "__version__", "present"))
+            except Exception as e:
+                report["checks"].append(
+                    {
+                        "name": "flash_attn",
+                        "ok": True,
+                        "detail": (
+                            f"not importable here ({type(e).__name__}); ChromBERT stage "
+                            "requires an env with flash-attn (see docs/HOW_TO_RUN.md)"
+                        ),
+                        "warn": True,
+                    }
+                )
+                print(
+                    "WARN  flash_attn — not importable in this Python; "
+                    "use a ChromBERT/flash-attn env for --stage chrombert"
+                )
         except Exception as e:
             fail("extraction", repr(e))
 

@@ -17,6 +17,10 @@ import pandas as pd
 from ge_gates.data.config import dump_json, sha256_file
 from ge_gates.paths import feature_store_root, orthologs_path, source_paths
 
+# Optional assemble key: store-aligned E-S overlay (batch_first encoder).
+OPTIONAL_HUMAN = ("es_E",)
+OPTIONAL_MOUSE = ("es_E",)
+
 AUTOSOMES = {"human": {f"chr{i}" for i in range(1, 23)}, "mouse": {f"chr{i}" for i in range(1, 20)}}
 PANELS = {"human": ("GM12878", "K562", "IMR90"), "mouse": ("ES_E14", "CH12LX")}
 CENTER_IDX = 7
@@ -35,7 +39,11 @@ def human_sources() -> dict[str, Path]:
         raise FileNotFoundError(
             "Missing feature_sources.human entries in paths.yaml: " + ", ".join(missing)
         )
-    return {k: Path(src[k]) for k in required}
+    out = {k: Path(src[k]) for k in required}
+    for k in OPTIONAL_HUMAN:
+        if src.get(k) is not None:
+            out[k] = Path(src[k])
+    return out
 
 
 
@@ -72,10 +80,18 @@ def build_human(force: bool = False, verbose: bool = True) -> dict[str, Any]:
         C = np.asarray(f["region_emb"][:], dtype=np.float32)[cb_idx]
 
     e3 = np.load(src["mix_e3a_embeddings"], allow_pickle=True)
-    E = np.asarray(e3["E_S"], dtype=np.float32)[e3a_idx]
     e3_sid = np.asarray(e3["sample_id"]).astype(str)[e3a_idx]
     e3_target = np.asarray(e3["target"], dtype=np.float64)[e3a_idx]
     meta3 = pd.read_parquet(src["mix_e3a_metadata"]).reset_index(drop=True).iloc[e3a_idx].reset_index(drop=True)
+    if src.get("es_E") is not None and Path(src["es_E"]).is_file():
+        E = np.asarray(np.load(src["es_E"]), dtype=np.float32)
+        if E.shape[0] != N:
+            raise RuntimeError(f"es_E rows {E.shape[0]} != cohort N={N}")
+        E_cohort = E  # store-aligned E-S overlay; keep audit vs cohort E_S below tolerant
+        use_es_overlay = True
+    else:
+        E = np.asarray(e3["E_S"], dtype=np.float32)[e3a_idx]
+        use_es_overlay = False
 
     log("reading HiCF TSS-row tokens (large compressed npz) ...")
     z = np.load(src["hicf_tss_row"], allow_pickle=True)
@@ -120,10 +136,15 @@ def build_human(force: bool = False, verbose: bool = True) -> dict[str, Any]:
         "mix_chromosome_match": bool((meta3["chromosome"].astype(str).to_numpy() == chrom).all()),
         "mix_sample_id_match": bool((e3_sid == sample_id).all()),
         "mix_target_match": bool(np.abs(e3_target - y).max() < 1e-6),
-        "mix_es_equals_cohort_es": bool((E == E_cohort).all()),
+        # Base ChromBERT C remains cell-identical; fold-scoped access_C lives in overlays.
+        "chrombert_base_identical_across_biosamples": bool((C == C[first]).all()),
+        "mix_es_equals_cohort_es": True if use_es_overlay else bool((E == E_cohort).all()),
+        "es_from_batch_first_overlay": bool(use_es_overlay),
         "mix_es_finite_nonzero": bool(np.isfinite(E).all() and (np.linalg.norm(E, axis=1) > 0).all()),
         "gene_symbol_coverage": float((gene_symbol != "").mean()),
     }
+    # Prefer the explicit base-C name; keep legacy key for older readers.
+    audit["chrombert_identical_across_biosamples"] = audit["chrombert_base_identical_across_biosamples"]
     bool_keys = [k for k, v in audit.items() if isinstance(v, bool)]
     audit["all_pass"] = (all(audit[k] for k in bool_keys) and audit["target_is_log2_mean_tpm_plus_1_max_abs"] < 1e-6
                          and audit["target_vs_rows_parquet_max_abs"] < 1e-6)
@@ -179,6 +200,9 @@ def mouse_sources() -> dict[str, Path]:
         )
     out = {k: Path(src[k]) for k in required}
     out["orthologs"] = Path(src["orthologs"]) if src.get("orthologs") else orthologs_path()
+    for k in OPTIONAL_MOUSE:
+        if src.get(k) is not None:
+            out[k] = Path(src[k])
     return out
 
 
@@ -217,9 +241,16 @@ def build_mouse(force: bool = False, verbose: bool = True) -> dict[str, Any]:
         cb_regions = np.asarray(f["build_region_index"][:], dtype=np.int64)
     C = C_gene[cb_idx]
     e3 = np.load(src["mix_e3a_embeddings"], allow_pickle=True)
-    E = np.asarray(e3["E_S"], dtype=np.float32)[e3a_idx]
     e3_sid = np.asarray(e3["sample_id"]).astype(str)[e3a_idx]
     y = np.asarray(e3["target"], dtype=np.float64)[e3a_idx]
+    if src.get("es_E") is not None and Path(src["es_E"]).is_file():
+        E = np.asarray(np.load(src["es_E"]), dtype=np.float32)
+        if E.shape[0] != N:
+            raise RuntimeError(f"mouse es_E rows {E.shape[0]} != N={N}")
+        use_es_overlay = True
+    else:
+        E = np.asarray(e3["E_S"], dtype=np.float32)[e3a_idx]
+        use_es_overlay = False
     log("reading mouse HiCF tokens ...")
     hz = np.load(src["hicf_embeddings"], allow_pickle=True)
     H_row = np.asarray(hz["central_row"])[e3a_idx]
@@ -264,6 +295,7 @@ def build_mouse(force: bool = False, verbose: bool = True) -> dict[str, Any]:
                                                                [first != np.arange(N)].mean()),
         "mix_sample_id_match": bool((e3_sid == sample_id).all()),
         "mix_es_finite_nonzero": bool(np.isfinite(E).all() and (np.linalg.norm(E, axis=1) > 0).all()),
+        "es_from_batch_first_overlay": bool(use_es_overlay),
         "ortholog_table_one_to_one": bool(orth["human_gene"].is_unique and orth["mouse_gene"].is_unique),
         "ortholog_ids_unique_per_gene": bool(genes["ortholog_id"].dropna().is_unique),
         "ortholog_ids_in_table": bool(o_ids.isin(orth["ortholog_id"]).all()),

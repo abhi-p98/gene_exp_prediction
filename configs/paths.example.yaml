@@ -1,66 +1,55 @@
 # Copy to configs/paths.yaml and edit for your machine.
 
-# Required for training: directory with human/ and mouse/ feature-store folders
-feature_store: /path/to/feature_store
+feature_store: feature_store
+feature_overlays: feature_overlays
 output_dir: outputs
 orthologs: data/orthologs/orthologs_human_mouse_one2one.tsv
+# fold_feature_map: configs/feature_maps/fold_feature_map.yaml
 
-# ---------------------------------------------------------------------------
-# Feature extraction (raw / foundation → feature store)
-# ---------------------------------------------------------------------------
 extraction:
   work_dir: extraction_work
-  # Directory containing ChromBERT/, HiCFoundation/, MIX-HIC/
   foundation_tools: foundation_tools
-  # Optional root of RNA/ATAC/Hi-C organized datasets (used by some legacy scripts)
+  # Written by stage "access" (created if missing)
+  access_adapters: extraction_work/access_adapters
   updated_datasets: /path/to/updated_datasets
 
   chrombert:
-    # defaults: foundation_tools/ChromBERT + data/hg38_1kb/{hdf5,checkpoint,config}
-    # mapping: /path/to/e3a_gene_chrombert_mapping.parquet
+    # bw_features: extraction_work/chrombert/bw_features
 
   hicfoundation:
-    # checkpoint: /path/to/hicfoundation_pretrain.pth.tar
-    # Keys must match experiment YAML biosample names (and mixhic tracks/tpm).
+    # checkpoint: foundation_tools/HiCFoundation/checkpoints/hicfoundation_pretrain.pth.tar
     hic_files:
-      GM12878: /path/to/GM12878.hic
-      K562: /path/to/K562.hic
-      IMR90: /path/to/IMR90.hic
-      # Or for a new panel: CELL_A: /path/to/CELL_A.hic
-    # gtf: /path/to/gencode.v50.annotation.gtf.gz
+      CELL_A: /path/to/CELL_A.hic
+      CELL_B: /path/to/CELL_B.hic
+    # gtf: /path/to/gencode.annotation.gtf.gz
 
   mixhic:
-    # loop_detection / checkpoint default under foundation_tools/MIX-HIC
+    # MIX-HIC package code required for E-S pretrain map branch.
+    # Official NeurIPS .pt weights are NOT loaded into our E-S trainer.
+    # loop_detection defaults under foundation_tools/MIX-HIC/loop_detection
+    # Written by stage "es_pretrain":
+    es_checkpoints: extraction_work/es_checkpoints
+    # e0_cache: extraction_work/mixhic/e0_cache
+    # Optional KR CSR caches (preferred for mouse paper match):
+    # sparse_hic_root: extraction_work/mixhic/sparse_hic
     tracks:
-      GM12878:
+      CELL_A:
         species: human
         assembly: hg38
-        atac: /path/to/GM12878_atac_RPGC.bigWig
-        dnase: /path/to/GM12878_dnase_RPGC.bigWig
-        genes: /path/to/human_genes_tss_hg38.csv
-      # K562: ...
-      # IMR90: ...
+        atac: /path/to/CELL_A_atac.bigWig
+        dnase: /path/to/CELL_A_dnase.bigWig
+        genes: /path/to/genes_tss.csv
+      CELL_B:
+        species: human
+        assembly: hg38
+        atac: /path/to/CELL_B_atac.bigWig
+        dnase: /path/to/CELL_B_dnase.bigWig
+        genes: /path/to/genes_tss.csv
     tpm_tables:
-      GM12878: /path/to/GM12878_tpm.tsv
-      # ...
+      CELL_A: /path/to/CELL_A_tpm.tsv
+      CELL_B: /path/to/CELL_B_tpm.tsv
 
   mouse:
     hic_files:
-      ES_E14: /path/to/ES-E14.hic
-      CH12LX: /path/to/CH12LX.hic
-
-# Optional explicit assemble inputs (otherwise derived from extraction.work_dir)
-# feature_sources:
-#   human:
-#     cohort_rows: ...
-#     cohort_genes: ...
-#     cohort_features: ...
-#     chrombert_region_emb: ...
-#     hicf_tss_row: ...
-#     mix_e3a_embeddings: ...
-#     mix_e3a_metadata: ...
-#     gene_symbols: ...
-#     split_plan: ...
-#   mouse:
-#     cohort_genes: ...
-#     ...
+      CELL_M1: /path/to/CELL_M1.hic
+      CELL_M2: /path/to/CELL_M2.hic

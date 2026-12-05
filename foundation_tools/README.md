@@ -1,6 +1,6 @@
 # Foundation tools (code + weights)
 
-Someone who **clones this repo** must populate this directory before running extraction on their own data.
+Must populate this directory before running extraction on their own data.
 
 Weights and third-party packages are **not** in git. Empty folders are placeholders.
 
@@ -17,9 +17,7 @@ foundation_tools/
     checkpoints/
       hicfoundation_pretrain.pth.tar
   MIX-HIC/
-    loop_detection/                       # MIX-HIC loop_detection package code
-      checkpoints/pretrain/
-        pretrain_dim256.pt
+    loop_detection/                       # MIX-HIC package code only (map branch imports)
 ```
 
 `configs/paths.yaml` should keep:
@@ -37,12 +35,17 @@ No other path changes are needed **if** filenames match above.
 |-----------|---------------|--------------|
 | **HiCFoundation weights** | `HiCFoundation/checkpoints/hicfoundation_pretrain.pth.tar` | https://huggingface.co/wang3702/hicfoundation_models/resolve/main/hicfoundation_pretrain.pth.tar |
 | **HiCFoundation code** | rest of `HiCFoundation/` (package used by extraction) | official HiCFoundation repo / your lab mirror |
-| **MIX-HIC weights** | `MIX-HIC/loop_detection/checkpoints/pretrain/pretrain_dim256.pt` | MIX-HIC release / lab mirror |
 | **MIX-HIC code** | full `MIX-HIC/loop_detection/` tree | official MIX-HIC repo / lab mirror |
 | **ChromBERT code** | installable `ChromBERT/` package | ChromBERT repo (TongjiZhanglab / lab mirror) |
 | **ChromBERT genome + ckpt** | files under `ChromBERT/data/hg38_1kb/` | Hugging Face dataset `TongjiZhanglab/chrombert` (hg38 1kb assets) |
 
+ 
+E-S encoders are trained from scratch (`python scripts/extract_features.py --stage es_pretrain`).  
+AccessAdapter checkpoints are written by `python scripts/extract_features.py --stage access`.
+
 For **mouse**, also fetch mm10 ChromBERT assets (see `extraction/mouse/download_chrombert_mm10.py`).
+
+ChromBERT extract needs **`flash-attn`** in that Python env (match CUDA/torch; not installed by `requirements-extraction.txt`).
 
 ## Check before extracting
 
@@ -53,8 +56,6 @@ python scripts/verify_setup.py --check-extraction
 This must **PASS** package-code markers (not just empty dirs) and checkpoint/
 genome files. A FAIL here means extraction will break for a fresh clone.
 
-On a machine that already has a populated tree (e.g. lab `gene_exp/foundation_tools`),
-you can copy or symlink into this directory instead of re-downloading.
 
 ## Overrides
 
@@ -72,5 +73,4 @@ extraction:
     checkpoint: /other/hicfoundation_pretrain.pth.tar
   mixhic:
     loop_detection: /other/MIX-HIC/loop_detection
-    checkpoint: /other/pretrain_dim256.pt
 ```

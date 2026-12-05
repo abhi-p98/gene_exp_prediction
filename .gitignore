@@ -12,11 +12,15 @@ build/
 venv/
 .env
 
-# Outputs / caches
+# Outputs / caches / embeddings / results
 outputs/
 smoke/
 runs/
+results/
 *.pt
+*.pth
+*.ckpt
+*.npy
 *.npz
 *.parquet
 !data/**/*.tsv
@@ -34,6 +38,12 @@ logs/
 
 # Extraction workspace
 extraction_work/
+
+# Feature stores / overlays / external checkpoints (never commit)
+feature_store/
+feature_overlays/
+access_adapters/
+es_checkpoints/
 
 # Foundation weights / genome assets (keep empty dirs via .gitkeep)
 foundation_tools/**/*.pt
