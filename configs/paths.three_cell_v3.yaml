@@ -1,0 +1,44 @@
+# Paths for the 3-cell build on the AUTHOR'S TSS (three_cell_v3/).
+#
+# This is the v3 gene list (human_genes_tss_hg38.csv) extended from K562 to all three human cell
+# lines, so "our models at their best" can be put through the same CRISPRi test as Puget.
+# Separate work dir and output dir from both k562_v3 and the old-TSS three_cell run, so neither
+# is written to. Use with GE_GATES_PATHS=configs/paths.three_cell_v3.yaml.
+#
+# EDIT BEFORE USE: the hic_files, tracks and tpm_tables entries below are absolute paths on
+# the machine this was built on. The ENCODE accession for each is in the comment beside it.
+# Every other path here is relative to the repo root. See crispri_shap/README.md.
+feature_store: extraction_work/three_cell_v3/feature_store
+feature_overlays: extraction_work/three_cell_v3/feature_overlays
+fold_feature_map: configs/feature_maps/three_cell_fold_feature_map.yaml
+output_dir: outputs/three_cell_v3
+orthologs: data/orthologs/orthologs_human_mouse_one2one.tsv
+
+extraction:
+  work_dir: extraction_work/three_cell_v3
+  foundation_tools: /home/greyson/gene_exp_prediction_0/foundation_tools
+  access_adapters: extraction_work/three_cell_v3/access_adapters
+  chrombert:
+    bw_features: extraction_work/three_cell_v3/bw_features
+  hicfoundation:
+    hic_files:
+      GM12878: /nfs/homes/greyson/chrombert/hg38_gm12878.hic   # ENCFF256UOW
+      K562: /nfs/homes/greyson/chrombert/hg38_k562.hic         # ENCFF616PUW
+      IMR90: /nfs/homes/greyson/chrombert/hg38_imr90.hic       # ENCFF188SSH
+  mixhic:
+    es_checkpoints: extraction_work/three_cell_v3/es_checkpoints
+    e0_cache: extraction_work/three_cell_v3/e0_cache
+    tracks:
+      GM12878: {species: human, assembly: hg38,
+                atac: extraction_work/three_cell/GM12878/tracks/hg38_GM12878_atac_RPGC.bigWig,
+                dnase: extraction_work/three_cell/GM12878/tracks/hg38_GM12878_dnase_RPGC.bigWig}
+      K562: {species: human, assembly: hg38,
+             atac: /home/greyson/gene_exp_prediction_0/extraction_work/k562/tracks/hg38_K562_atac_RPGC.bigWig,
+             dnase: /home/greyson/gene_exp_prediction_0/extraction_work/k562/tracks/hg38_K562_dnase_RPGC.bigWig}
+      IMR90: {species: human, assembly: hg38,
+              atac: extraction_work/three_cell/IMR90/tracks/hg38_IMR90_atac_RPGC.bigWig,
+              dnase: extraction_work/three_cell/IMR90/tracks/hg38_IMR90_dnase_RPGC.bigWig}
+    tpm_tables:
+      GM12878: /nfs/homes/greyson/chrombert/hg38_gm12878.tsv   # ENCFF084FUG
+      K562: /nfs/homes/greyson/chrombert/hg38_k562.tsv         # ENCFF421TJX
+      IMR90: /nfs/homes/greyson/chrombert/hg38_imr90.tsv       # ENCFF325KTI

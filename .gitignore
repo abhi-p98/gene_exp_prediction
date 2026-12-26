@@ -63,3 +63,9 @@ foundation_tools/**/*.hdf5
 foundation_tools/**/*.h5
 !foundation_tools/**/.gitkeep
 !foundation_tools/README.md
+
+# crispri_shap: third-party data and generated artifacts
+crispri_shap/data/EPCrisprBenchmark_*.tsv
+crispri_shap/compare/pairs_shared.tsv
+crispri_shap/compare/figures/
+crispri_shap/compare/*.json
